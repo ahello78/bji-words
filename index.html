@@ -6,8 +6,8 @@
 <title>艾宾浩斯背单词 · 日期计划</title>
 <style>
 :root{
-  --bg:#f1f8f5; --panel:#ffffff; --ink:#21332f; --mut:#5d7a73; --faint:#9ab6ae;
-  --line:#d6e8e2; --bronze:#2fa48f; --bronze-d:#1f8170; --soft:#e6f3ef; --ok:#2e9b6b;
+  --bg:#f7f9fd; --panel:#ffffff; --ink:#33415c; --mut:#7c8aa8; --faint:#b3c0d8;
+  --line:#e7edf7; --blue:#6aa0e6; --blue-d:#4880cf; --pink:#ef9dc0; --pink-d:#df7aa8; --soft:#eef3fc; --ok:#6aa0e6;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -17,13 +17,13 @@ h1{font-family:Georgia,"Songti SC",serif;font-weight:500;font-size:21px;margin:0
 .sub{color:var(--mut);font-size:13px}
 .ov{display:flex;gap:10px;padding:14px 18px}
 .ovc{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center}
-.ovc .n{font-family:Georgia,serif;font-size:24px;color:var(--bronze-d);line-height:1}
+.ovc .n{font-family:Georgia,serif;font-size:24px;color:var(--blue-d);line-height:1}
 .ovc .l{font-size:12px;color:var(--mut);margin-top:6px}
 .bar{height:7px;background:var(--soft);border-radius:6px;margin:0 18px;overflow:hidden}
-.bar>i{display:block;height:100%;background:var(--bronze);width:0;transition:width .3s}
+.bar>i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
 .tabs{display:flex;gap:6px;padding:14px 18px 0}
 .tab{flex:1;padding:10px 0;text-align:center;font-size:14px;color:var(--mut);background:transparent;border:0;border-bottom:2px solid transparent}
-.tab.on{color:var(--ink);border-bottom-color:var(--bronze);font-weight:500}
+.tab.on{color:var(--ink);border-bottom-color:var(--blue);font-weight:500}
 .panel{display:none;padding:14px 18px 40px}
 .panel.on{display:block}
 .cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:2px 0 4px}
@@ -31,32 +31,33 @@ h1{font-family:Georgia,"Songti SC",serif;font-weight:500;font-size:21px;margin:0
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 4px;min-height:66px;display:flex;flex-direction:column;gap:4px}
 .day.empty{background:transparent;border:0;min-height:0}
-.day.today{border-color:var(--bronze);box-shadow:0 0 0 2px rgba(47,164,143,.16)}
+.day.today{border-color:var(--blue);box-shadow:0 0 0 2px rgba(106,160,230,.16)}
 .dh{display:flex;align-items:baseline;justify-content:space-between;gap:3px}
 .di{font-size:13px;font-weight:600;color:var(--ink);line-height:1}
 .dd{font-size:9px;color:var(--faint);line-height:1;white-space:nowrap}
 .sess{display:flex;flex-wrap:wrap;gap:3px}
-.pil{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--soft);color:var(--bronze-d);font-size:11px;font-weight:600;border:1px solid #cfe6df;cursor:pointer;transition:background .15s,color .15s,transform .1s}
-.pil.pm{background:#eef2f1;color:var(--mut);border:1px solid #dfe7e4}
+.pil{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fdeef5;color:var(--pink-d);font-size:11px;font-weight:600;border:1px solid #f6d3e2;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+.pil.pm{background:#eaf1fc;color:var(--blue-d);border:1px solid #d4e3f8}
 .pil:active{transform:scale(.92)}
-.pil.done{background:var(--bronze);color:#fff;border-color:var(--bronze)}
+.pil.done:not(.pm){background:var(--pink-d);color:#fff;border-color:var(--pink-d)}
+.pil.pm.done{background:var(--blue-d);color:#fff;border-color:var(--blue-d)}
 .pil.done::after{content:" ✓";font-weight:700}
 .note{font-size:12px;color:var(--mut);line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 10px;font-size:14px;font-weight:500}
 input[type=text],input[type=number],input[type=date]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit}
-input:focus{outline:none;border-color:var(--bronze)}
+input:focus{outline:none;border-color:var(--blue)}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .row2{display:flex;gap:10px}
 .row2>div{flex:1}
-.btn{display:inline-block;padding:11px 16px;border:0;border-radius:10px;font-size:15px;background:var(--bronze);color:#fff;cursor:pointer;font-family:inherit}
+.btn{display:inline-block;padding:11px 16px;border:0;border-radius:10px;font-size:15px;background:var(--blue);color:#fff;cursor:pointer;font-family:inherit}
 .btn:active{transform:translateY(1px)}
 .btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .btn.sm{padding:8px 12px;font-size:14px}
 .listing{list-style:none;margin:0;padding:0}
 .listing li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .listing li:last-child{border-bottom:0}
-.listing .seq{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--bronze-d);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
+.listing .seq{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--blue-d);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex:none}
 .listing .nm{flex:1}
 .listing .del{color:var(--faint);font-size:13px;background:none;border:0;cursor:pointer;padding:4px 8px}
 .muted{color:var(--mut);font-size:13px}
@@ -253,7 +254,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     }
     grid.innerHTML=h;
     el("subDate").textContent="开始于 "+state.start+" · 共 "+state.days+" 天 · 间隔 ["+state.intervals.join(",")+"]";
-    el("calNote").innerHTML="<b>用法</b>：每个日期格子里，<b>上排=早上·新学、下排=晚上·复习</b>。点某个序号胶囊单独打勾（变绿带 ✓ 即完成），再点取消。<span style='color:var(--bronze-d)'>薄荷色=新学</span>、<span style='color:var(--mut)'>灰色=复习</span>。当日格子有绿边即为「今天」。<b>日期可调</b>：到「设置」改开始日期与排多少天。";
+    el("calNote").innerHTML="<b>用法</b>：每个日期格子里，<b>上排=早上·新学、下排=晚上·复习</b>。点某个序号胶囊单独打勾（变色带 ✓ 即完成），再点取消。<span style='color:var(--pink-d)'>粉色=新学</span>、<span style='color:var(--blue-d)'>蓝色=复习</span>。当日格子有蓝边即为「今天」。<b>日期可调</b>：到「设置」改开始日期与排多少天。";
   }
 
   function renderParts(){
