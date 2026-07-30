@@ -26,21 +26,21 @@ h1{font-family:Georgia,"Songti SC",serif;font-weight:500;font-size:21px;margin:0
 .tab.on{color:var(--ink);border-bottom-color:var(--bronze);font-weight:500}
 .panel{display:none;padding:14px 18px 40px}
 .panel.on{display:block}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:0 18px}
-table{border-collapse:separate;border-spacing:3px;font-size:12px;min-width:100%}
-th,td{text-align:center;vertical-align:middle;padding:6px 4px;border-radius:7px}
-th{color:var(--mut);font-weight:500;background:transparent;white-space:nowrap}
-th.dn{min-width:50px}
-th .wd{font-size:11px;color:var(--faint)}
-td.tl{position:sticky;left:0;background:#e8f3f0;z-index:3;color:var(--mut);font-weight:500;min-width:54px;white-space:nowrap;box-shadow:2px 0 4px -2px rgba(0,0,0,.08)}
-th.tl{position:sticky;left:0;background:var(--bg);z-index:4}
-.cell{min-width:46px;background:var(--panel);border:1px solid var(--line);cursor:default;position:relative;padding:7px 4px}
-.cell.empty{background:transparent;border:0;cursor:default}
-.pil{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 6px;margin:2px 1px;border-radius:13px;background:var(--soft);color:var(--bronze-d);font-size:11px;font-weight:600;border:1px solid #cfe6df;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:2px 0 4px}
+.cal-dow span{text-align:center;font-size:11px;color:var(--faint)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 4px;min-height:66px;display:flex;flex-direction:column;gap:4px}
+.day.empty{background:transparent;border:0;min-height:0}
+.day.today{border-color:var(--bronze);box-shadow:0 0 0 2px rgba(47,164,143,.16)}
+.dh{display:flex;align-items:baseline;justify-content:space-between;gap:3px}
+.di{font-size:13px;font-weight:600;color:var(--ink);line-height:1}
+.dd{font-size:9px;color:var(--faint);line-height:1;white-space:nowrap}
+.sess{display:flex;flex-wrap:wrap;gap:3px}
+.pil{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--soft);color:var(--bronze-d);font-size:11px;font-weight:600;border:1px solid #cfe6df;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+.pil.pm{background:#eef2f1;color:var(--mut);border:1px solid #dfe7e4}
 .pil:active{transform:scale(.92)}
 .pil.done{background:var(--bronze);color:#fff;border-color:var(--bronze)}
 .pil.done::after{content:" ✓";font-weight:700}
-.row-sticky{position:sticky;left:0}
 .note{font-size:12px;color:var(--mut);line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 10px;font-size:14px;font-weight:500}
@@ -85,9 +85,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 </div>
 
 <div class="panel on" id="pCal">
-  <div class="scroll">
-    <table id="calTable"></table>
-  </div>
+  <div class="cal-dow" id="calDow"></div>
+  <div class="cal-grid" id="calGrid"></div>
   <div class="note" id="calNote"></div>
 </div>
 
@@ -228,36 +227,33 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     el("barFill").style.width=pct+"%";
   }
 
-  function renderCalendar(){
-    var t=el("calTable");
-    var ti=todayIndex();
-    var head="<tr><th class='tl'>时段</th>";
-    for(var d=1;d<=state.days;d++){
-      head+="<th class='dn'>"+d+(d===ti?"<span class='today-flag'></span>":"")+"<br><span class='wd'>"+fmtMD(d)+" "+weekday(d)+"</span></th>";
-    }
-    head+="</tr>";
-    var amRow="<tr><td class='tl'>早上·新学</td>";
-    var pmRow="<tr><td class='tl'>晚上·复习</td>";
-    for(var d=1;d<=state.days;d++){
-      var am=cellsFor(d,"am");
-      var pm=cellsFor(d,"pm");
-      amRow+=cellHTML(d,"am",am);
-      pmRow+=cellHTML(d,"pm",pm);
-    }
-    amRow+="</tr>";pmRow+="</tr>";
-    t.innerHTML=head+amRow+pmRow;
-    el("subDate").textContent="开始于 "+state.start+" · 共 "+state.days+" 天 · 间隔 ["+state.intervals.join(",")+"]";
-    el("calNote").innerHTML="<b>用法</b>：早上点对应份的圆角按钮学新内容，晚上点对应份复习。<b>每个份单独打勾</b>（点哪个勾哪个，不会一次全勾）。按钮变绿带 ✓ 即完成。当天列有绿点为「今天」。到「份管理」增删份、「设置」改日期与间隔。";
+  function pillHTML(day,session,p){
+    var d=isDone(day,session,p.id);
+    return "<span class='pil "+(session==="pm"?"pm":"")+(d?" done":"")+"' data-day='"+day+"' data-session='"+session+"' data-pid='"+p.id+"' title='第"+p.seq+"份 "+(p.name||"")+" ("+(session==="am"?"早·新学":"晚·复习")+")'>"+p.seq+"</span>";
   }
-  function cellHTML(day,session,arr){
-    if(arr.length===0)return "<td class='cell empty'></td>";
-    var h="<td class='cell' data-day='"+day+"' data-session='"+session+"'>";
-    arr.forEach(function(p){
-      var d=isDone(day,session,p.id);
-      h+="<span class='pil"+(d?" done":"")+"' data-day='"+day+"' data-session='"+session+"' data-pid='"+p.id+"' title='第"+p.seq+"份 "+(p.name||"")+"'>"+p.seq+"</span>";
-    });
-    h+="</td>";
-    return h;
+  function renderCalendar(){
+    var dow=["日","一","二","三","四","五","六"];
+    el("calDow").innerHTML=dow.map(function(x){return "<span>"+x+"</span>";}).join("");
+    var grid=el("calGrid");
+    var ti=todayIndex();
+    var s=parseDate(state.start);
+    var offset=s?s.getDay():0;
+    var h="";
+    for(var e=0;e<offset;e++) h+="<div class='day empty'></div>";
+    for(var d=1;d<=state.days;d++){
+      var am=cellsFor(d,"am"),pm=cellsFor(d,"pm");
+      var cls="day"+(d===ti?" today":"");
+      h+="<div class='"+cls+"'>";
+      h+="<div class='dh'><span class='di'>"+d+"</span><span class='dd'>"+fmtMD(d)+" "+weekday(d)+"</span></div>";
+      h+="<div class='sess'>";
+      am.forEach(function(p){ h+=pillHTML(d,"am",p); });
+      h+="</div><div class='sess'>";
+      pm.forEach(function(p){ h+=pillHTML(d,"pm",p); });
+      h+="</div></div>";
+    }
+    grid.innerHTML=h;
+    el("subDate").textContent="开始于 "+state.start+" · 共 "+state.days+" 天 · 间隔 ["+state.intervals.join(",")+"]";
+    el("calNote").innerHTML="<b>用法</b>：每个日期格子里，<b>上排=早上·新学、下排=晚上·复习</b>。点某个序号胶囊单独打勾（变绿带 ✓ 即完成），再点取消。<span style='color:var(--bronze-d)'>薄荷色=新学</span>、<span style='color:var(--mut)'>灰色=复习</span>。当日格子有绿边即为「今天」。<b>日期可调</b>：到「设置」改开始日期与排多少天。";
   }
 
   function renderParts(){
@@ -291,7 +287,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     };
   });
   // 事件：打卡（每个份独立打勾）
-  el("calTable").addEventListener("click",function(e){
+  el("calGrid").addEventListener("click",function(e){
     var pil=e.target.closest(".pil");if(!pil)return;
     var day=+pil.dataset.day,session=pil.dataset.session,pid=pil.dataset.pid;
     var k=key(day,session,pid);
