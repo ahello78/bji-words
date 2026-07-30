@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>艾宾浩斯背单词 · 多轮滚动复习</title>
+<title>单词书 · List 完成追踪</title>
 <style>
   :root{
     --bg:#faf6ef; --ink:#1f1b16; --muted:#8a7f70; --line:#e7ddcf;
     --bronze:#a67c52; --bronze-soft:#c9a878; --paper:#fffdf9;
-    --green:#5b7a52; --amber:#b5862f; --red:#a8503c;
+    --green:#5b7a52; --red:#a8503c;
     --shadow:0 1px 2px rgba(31,27,22,.05),0 6px 20px rgba(31,27,22,.05);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -16,176 +16,108 @@
   body{
     background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    font-size:15px; line-height:1.55;
-    -webkit-font-smoothing:antialiased;
+    font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
   }
   .app{max-width:480px;margin:0 auto;padding:20px 16px 96px;min-height:100vh}
   .serif{font-family:Georgia,"Times New Roman","Songti SC",serif}
   header.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
-  header.top h1{font-size:22px;font-weight:600;letter-spacing:.5px;margin:0}
-  .streak{
-    font-size:12px;color:var(--bronze);border:1px solid var(--bronze-soft);
-    border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--paper)
-  }
-  .sub{font-size:12px;color:var(--muted);margin:0 0 18px}
-  /* overview */
-  .overview{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  header.top h1{font-size:21px;font-weight:600;letter-spacing:.5px;margin:0}
+  .streak{font-size:12px;color:var(--bronze);border:1px solid var(--bronze-soft);border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--paper)}
+  .sub{font-size:12px;color:var(--muted);margin:0 0 16px}
+  .overview{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
   .ov{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
   .ov .n{font-size:24px;font-weight:600;line-height:1}
   .ov .l{font-size:11px;color:var(--muted);margin-top:6px}
-  .ov.new .n{color:var(--bronze)} .ov.rev .n{color:var(--amber)} .ov.mas .n{color:var(--green)}
-  /* buttons */
-  .btn{
-    display:block;width:100%;border:1px solid var(--bronze);color:var(--bronze);
-    background:var(--paper);border-radius:12px;padding:14px;font-size:16px;
-    cursor:pointer;transition:.18s;font-family:inherit
-  }
+  .ov.done .n{color:var(--bronze)} .ov.todo .n{color:var(--muted)} .ov.stk .n{color:var(--green)}
+  .progress-wrap{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:14px 0 4px}
+  .progress-bar{height:100%;background:var(--bronze);width:0;transition:.45s ease}
+  .pct{font-size:12px;color:var(--muted);text-align:right}
+  .btn{display:block;width:100%;border:1px solid var(--bronze);color:var(--bronze);background:var(--paper);border-radius:12px;padding:13px;font-size:15px;cursor:pointer;transition:.18s;font-family:inherit}
   .btn:active{transform:scale(.985)}
   .btn.primary{background:var(--bronze);color:#fffdf9;border-color:var(--bronze)}
   .btn.ghost{border-color:var(--line);color:var(--muted)}
   .btn.sm{padding:9px;font-size:13px;border-radius:9px;width:auto;display:inline-block}
   .row{display:flex;gap:8px}
   .row>*{flex:1}
-  /* study card */
-  .study{margin-top:14px}
-  .card{
-    background:var(--paper);border:1px solid var(--line);border-radius:16px;
-    padding:26px 22px;min-height:200px;box-shadow:var(--shadow);position:relative;
-    display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer;
-  }
-  .card .term{font-size:30px;font-weight:600;letter-spacing:.5px}
-  .card .phon{font-size:14px;color:var(--muted);margin-top:6px}
-  .card .ans{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px;display:none}
-  .card.flip .ans{display:block;animation:fade .25s ease}
-  .card .def{font-size:18px}
-  .card .ex{font-size:13px;color:var(--muted);margin-top:10px;font-style:italic}
-  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  .card .hint{position:absolute;bottom:12px;left:0;right:0;font-size:11px;color:var(--muted)}
-  .grade{display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-  .grade.show{display:grid}
-  .grade button{padding:13px 4px;border-radius:11px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-family:inherit;font-size:14px;transition:.15s}
-  .grade button:active{transform:scale(.97)}
-  .grade .again{border-color:#e0c2b8;color:var(--red)}
-  .grade .fuzzy{border-color:#ecdcb4;color:var(--amber)}
-  .grade .good{border-color:#cfe0c6;color:var(--green)}
-  .progress{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
-  /* tabs */
-  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);display:flex;max-width:480px;margin:0 auto;z-index:20}
-  nav.tabs button{flex:1;background:none;border:none;padding:11px 0;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
-  nav.tabs button.on{color:var(--bronze)}
-  nav.tabs .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.0}
-  nav.tabs button.on .dot{opacity:1}
-  /* panels */
-  .panel{display:none;margin-top:8px}
-  .panel.on{display:block;animation:fade .2s ease}
-  h2.sec{font-size:15px;font-weight:600;margin:18px 0 10px;color:var(--ink)}
+  h2.sec{font-size:15px;font-weight:600;margin:20px 0 10px;color:var(--ink)}
   .field{margin-bottom:12px}
   .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-  .field input,.field textarea{
-    width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px;
-    background:var(--paper);color:var(--ink);font-family:inherit;resize:vertical
-  }
-  .wordlist{list-style:none;padding:0;margin:0}
-  .wordlist li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .wordlist .w{font-weight:600}
-  .wordlist .d{font-size:12px;color:var(--muted);margin-top:2px;flex:1}
-  .wordlist .tag{font-size:10px;padding:2px 7px;border-radius:999px;white-space:nowrap}
-  .tag.new{background:#f3ece1;color:var(--bronze)}
-  .tag.learning{background:#fbf2dc;color:var(--amber)}
-  .tag.mastered{background:#e8f0e3;color:var(--green)}
-  .tag .next{display:block;font-weight:400;margin-top:2px}
-  .wordlist .del{color:var(--red);border:none;background:none;font-size:18px;cursor:pointer;padding:0 4px}
-  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .statgrid .ov{text-align:left}
+  .field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;resize:vertical}
+  .lists{list-style:none;padding:0;margin:6px 0 0}
+  .lists li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+  .check{width:26px;height:26px;border-radius:50%;border:2px solid var(--bronze-soft);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;transition:.18s;cursor:pointer}
+  .check.on{background:var(--bronze);border-color:var(--bronze)}
+  .li-main{flex:1;min-width:0}
+  .li-name{font-weight:600;font-size:15px}
+  .li-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .li-meta.done{color:var(--green)}
+  .del{color:var(--red);border:none;background:none;font-size:18px;cursor:pointer;padding:0 2px;flex:0 0 auto}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 0}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .statgrid .ov{text-align:center}
   .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:8px;padding:0 2px}
   .bars .b{flex:1;background:var(--bronze-soft);border-radius:4px 4px 0 0;position:relative;min-height:3px}
   .bars .b span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted)}
   .set-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
-  .set-row input{width:70px;border:1px solid var(--line);border-radius:8px;padding:6px;font-family:inherit;text-align:center}
-  .empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
   .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  @media (max-width:380px){.card .term{font-size:26px}}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);display:flex;max-width:480px;margin:0 auto;z-index:20}
+  nav.tabs button{flex:1;background:none;border:none;padding:11px 0;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav.tabs button.on{color:var(--bronze)}
+  nav.tabs .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0}
+  nav.tabs button.on .dot{opacity:1}
+  .panel{display:none;margin-top:8px}
+  .panel.on{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (max-width:380px){header.top h1{font-size:19px}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <h1 class="serif">艾宾浩斯背单词</h1>
+    <h1 class="serif">单词书 · List 完成</h1>
     <span class="streak" id="streak">🔥 连续 0 天</span>
   </header>
-  <p class="sub">按遗忘曲线多轮滚动复习 · 一个词学透为止</p>
+  <p class="sub">按你自己的单词书，背完一个 List 就勾掉</p>
 
   <!-- 今日 -->
   <div class="panel on" id="pToday">
     <div class="overview">
-      <div class="ov new"><div class="n" id="ovNew">0</div><div class="l">今日新学</div></div>
-      <div class="ov rev"><div class="n" id="ovRev">0</div><div class="l">待复习</div></div>
-      <div class="ov mas"><div class="n" id="ovMas">0</div><div class="l">已掌握</div></div>
+      <div class="ov done"><div class="n" id="ovDone">0</div><div class="l">已完成</div></div>
+      <div class="ov todo"><div class="n" id="ovTodo">0</div><div class="l">待背</div></div>
+      <div class="ov stk"><div class="n" id="ovStk">0</div><div class="l">连续打卡</div></div>
     </div>
+    <div class="progress-wrap"><div class="progress-bar" id="bar"></div></div>
+    <div class="pct" id="pct">完成率 0%</div>
 
-    <button class="btn primary" id="startBtn">开始今日学习</button>
+    <h2 class="sec">添加 List</h2>
+    <div class="field"><label>List 名称（如 List 1 / 单元3 / Day5）</label><input id="inName" placeholder="List 1"></div>
+    <div class="field"><label>词数（可选，仅作记录）</label><input id="inCount" type="number" min="0" placeholder="例如 50"></div>
+    <button class="btn primary" id="addBtn">加入清单</button>
 
-    <div class="study" id="study" style="display:none">
-      <div class="card" id="card">
-        <div class="term" id="cTerm">—</div>
-        <div class="phon" id="cPhon"></div>
-        <div class="ans" id="cAns">
-          <div class="def" id="cDef"></div>
-          <div class="ex" id="cEx"></div>
-        </div>
-        <div class="hint" id="cHint">点击卡片看释义</div>
-      </div>
-      <div class="grade" id="grade">
-        <button class="again" data-g="again">不认识</button>
-        <button class="fuzzy" data-g="fuzzy">模糊</button>
-        <button class="good" data-g="good">认识</button>
-      </div>
-      <div class="progress" id="progress"></div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn ghost sm" id="exitStudy">退出</button>
-      </div>
-    </div>
+    <h2 class="sec">批量添加</h2>
+    <div class="field"><label>每行一个 List 名称，一次性建好整本单词书</label>
+      <textarea id="inBulk" rows="3" placeholder="List 1&#10;List 2&#10;List 3"></textarea></div>
+    <button class="btn" id="bulkBtn">批量导入</button>
+
+    <h2 class="sec">清单（<span id="liCount">0</span>）</h2>
+    <ul class="lists" id="liList"></ul>
   </div>
 
-  <!-- LIBRARY -->
-  <div class="panel" id="pLib">
-    <h2 class="sec">添加单词</h2>
-    <div class="field"><label>单词</label><input id="inTerm" placeholder="例如 abandon"></div>
-    <div class="field"><label>音标（可选）</label><input id="inPhon" placeholder="/əˈbændən/"></div>
-    <div class="field"><label>释义</label><input id="inDef" placeholder="v. 放弃；抛弃"></div>
-    <div class="field"><label>例句（可选）</label><input id="inEx" placeholder="He abandoned his car in the snow."></div>
-    <button class="btn primary" id="addBtn">加入词库</button>
-
-    <h2 class="sec">批量导入</h2>
-    <div class="field"><label>每行一个，格式：单词 空格 释义（例句用 | 分隔，可选）</label>
-      <textarea id="inBulk" rows="4" placeholder="abandon v.放弃；抛弃 | He abandoned his car.&#10;abundant a.丰富的"></textarea></div>
-    <button class="btn" id="bulkBtn">导入列表</button>
-
-    <h2 class="sec">词库（<span id="libCount">0</span>）</h2>
-    <ul class="wordlist" id="libList"></ul>
-  </div>
-
-  <!-- STATS -->
+  <!-- 统计 -->
   <div class="panel" id="pStat">
     <h2 class="sec">掌握概览</h2>
     <div class="statgrid">
-      <div class="ov"><div class="n" id="sTotal">0</div><div class="l">词库总数</div></div>
-      <div class="ov new"><div class="n" id="sNew">0</div><div class="l">未学</div></div>
-      <div class="ov rev"><div class="n" id="sLearn">0</div><div class="l">复习中</div></div>
-      <div class="ov mas"><div class="n" id="sMas">0</div><div class="l">已掌握</div></div>
+      <div class="ov"><div class="n" id="sTotal">0</div><div class="l">总 List</div></div>
+      <div class="ov done"><div class="n" id="sDone">0</div><div class="l">已完成</div></div>
+      <div class="ov todo"><div class="n" id="sTodo">0</div><div class="l">待背</div></div>
     </div>
-    <h2 class="sec">近 7 天复习量</h2>
+    <h2 class="sec">近 7 天完成的 List 数</h2>
     <div class="bars" id="bars"></div>
   </div>
 
-  <!-- SETTINGS -->
+  <!-- 设置 -->
   <div class="panel" id="pSet">
-    <h2 class="sec">复习设置</h2>
-    <div class="set-row"><span>每日新学上限</span><input id="setDaily" type="number" min="1" max="200" value="20"></div>
-    <div class="set-row"><span>间隔（天，逗号分隔）</span></div>
-    <div class="field" style="margin-top:6px"><input id="setInt" placeholder="1,2,4,7,15,30"></div>
-    <p class="sub" style="margin:4px 0 14px">间隔对应每一轮复习的间隔。达到最后一轮且「认识」即标记掌握。</p>
     <h2 class="sec">数据</h2>
     <div class="row" style="margin-bottom:8px">
       <button class="btn sm" id="exportBtn">导出 JSON</button>
@@ -199,7 +131,6 @@
 
 <nav class="tabs">
   <button class="on" data-tab="pToday"><span class="dot"></span>今日</button>
-  <button data-tab="pLib"><span class="dot"></span>词库</button>
   <button data-tab="pStat"><span class="dot"></span>统计</button>
   <button data-tab="pSet"><span class="dot"></span>设置</button>
 </nav>
@@ -208,235 +139,120 @@
 <script>
 (function(){
   "use strict";
-  var KEY="bji_words_v1";
+  var KEY="bji_words_list_v1";
   var DAY=86400000;
   function todayStr(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function endOfToday(){var d=new Date();d.setHours(23,59,59,999);return d.getTime();}
   function addDays(ts,days){return ts+days*DAY;}
   function prevDay(s){var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()-1);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
-  function storageOK(){
-    try{var k="__bji_t";localStorage.setItem(k,k);localStorage.removeItem(k);return true;}catch(e){return false;}
-  }
+
+  function storageOK(){try{var k="__bji_t";localStorage.setItem(k,k);localStorage.removeItem(k);return true;}catch(e){return false;}}
   var HAS_LS=storageOK();
   var _mem=null;
   function load(){
-    if(HAS_LS){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.words)return o;}catch(e){}}
-    if(_mem&&_mem.words)return _mem;
-    return {words:[],settings:{dailyNew:20,intervals:[1,2,4,7,15,30]},active:{},daily:{date:"",newDone:0},history:{}};
+    if(HAS_LS){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.lists)return o;}catch(e){}}
+    if(_mem&&_mem.lists)return _mem;
+    return {lists:[],active:{},daily:{date:"",done:0},history:{}};
   }
-  function save(){
-    if(HAS_LS){try{localStorage.setItem(KEY,JSON.stringify(state));return;}catch(e){}}
-    _mem=state;
-  }
+  function save(){if(HAS_LS){try{localStorage.setItem(KEY,JSON.stringify(state));return;}catch(e){}}_mem=state;}
   var state=load();
-  if(!state.settings)state.settings={dailyNew:20,intervals:[1,2,4,7,15,30]};
   if(!state.active)state.active={};
-  if(!state.daily)state.daily={date:"",newDone:0};
+  if(!state.daily)state.daily={date:"",done:0};
   if(!state.history)state.history={};
-  if(state.daily.date!==todayStr()){state.daily={date:todayStr(),newDone:0};save();}
+  if(state.daily.date!==todayStr()){state.daily={date:todayStr(),done:0};save();}
 
-  function intervals(){return state.settings.intervals;}
-  function dailyNew(){return state.settings.dailyNew;}
+  function markActive(){state.active[todayStr()]=true;var h=state.history[todayStr()]||0;state.history[todayStr()]=h+1;save();}
+  function streak(){var s=0,d=todayStr();if(!state.active[d])d=prevDay(d);while(state.active[d]){s++;d=prevDay(d);}return s;}
 
-  // 待复习：learning 且 nextReview<=今日结束
-  function dueReviews(){
-    var e=endOfToday();
-    return state.words.filter(function(w){return w.status==="learning"&&w.nextReview<=e;});
-  }
-  // 可新学：status==='new'，受每日配额限制
-  function availableNew(){
-    var left=dailyNew()-state.daily.newDone;
-    if(left<=0)return [];
-    return state.words.filter(function(w){return w.status==="new";}).slice(0,left);
-  }
-  function markActive(){
-    state.active[todayStr()]=true;
-    var h=state.history[todayStr()]||0;state.history[todayStr()]=h+1;
-  }
-  function streak(){
-    var s=0,d=todayStr();
-    if(!state.active[d])d=prevDay(d);
-    while(state.active[d]){s++;d=prevDay(d);}
-    return s;
-  }
-
-  // 判定推进
-  function grade(card,g){
-    var now=Date.now(),I=intervals();
-    if(card.status==="new"){
-      card.status="learning";card.stage=1;
-      card.nextReview=addDays(endOfToday(),I[0]);
-      state.daily.newDone++;
-    }else{
-      if(g==="good"){
-        card.stage++;
-        if(card.stage>I.length){card.status="mastered";card.nextReview=0;}
-        else card.nextReview=addDays(now,I[card.stage-1]);
-      }else if(g==="fuzzy"){
-        card.stage=Math.max(1,card.stage-1);
-        card.nextReview=addDays(now,I[card.stage-1]);
-      }else{ // again
-        card.stage=1;
-        card.nextReview=addDays(endOfToday(),I[0]);
-      }
-    }
-    card.reps=(card.reps||0)+1;
-    card.lastGrade=g;
-    markActive();
-    save();
-  }
-
-  // ---- 学习流 ----
-  var queue=[],qi=0;
-  function buildQueue(){
-    var rev=dueReviews().sort(function(a,b){return a.nextReview-b.nextReview;});
-    var nw=availableNew();
-    queue=rev.concat(nw);qi=0;
-  }
-  function showCard(){
-    if(qi>=queue.length){finishStudy();return;}
-    var c=queue[qi];
-    var card=document.getElementById("card");
-    card.classList.remove("flip");
-    document.getElementById("cTerm").textContent=c.term;
-    document.getElementById("cPhon").textContent=c.phon||"";
-    document.getElementById("cDef").textContent=c.def||"";
-    document.getElementById("cEx").textContent=c.example||"";
-    document.getElementById("cHint").textContent=c.status==="new"?"点击卡片看释义 → 学完点下方判定":"点击卡片看释义 → 凭记忆回忆后判定";
-    document.getElementById("grade").classList.remove("show");
-    document.getElementById("progress").textContent="进度 "+(qi+1)+" / "+queue.length+"　·　待复习 "+dueReviews().length+"　新学 "+(dailyNew()-state.daily.newDone);
-  }
-  function finishStudy(){
-    document.getElementById("study").style.display="none";
-    document.getElementById("startBtn").style.display="block";
-    toast("今日任务完成 🎉");
-    renderAll();
-  }
-  document.getElementById("card").addEventListener("click",function(){
-    this.classList.add("flip");
-    document.getElementById("grade").classList.add("show");
-  });
-  document.getElementById("grade").addEventListener("click",function(e){
-    var b=e.target.closest("button");if(!b)return;
-    grade(queue[qi],b.getAttribute("data-g"));
-    qi++;showCard();
-  });
-  document.getElementById("startBtn").addEventListener("click",function(){
-    buildQueue();
-    if(queue.length===0){toast("今天没有待学/待复习的词，去词库加点单词吧");return;}
-    this.style.display="none";
-    document.getElementById("study").style.display="block";
-    showCard();
-  });
-  document.getElementById("exitStudy").addEventListener("click",function(){
-    document.getElementById("study").style.display="none";
-    document.getElementById("startBtn").style.display="block";
-    renderAll();
-  });
-
-  // ---- 词库 ----
-  function addWord(term,def,phon,ex){
-    term=(term||"").trim();def=(def||"").trim();
-    if(!term||!def)return false;
-    state.words.push({id:uid(),term:term,phon:(phon||"").trim(),def:def,example:(ex||"").trim(),
-      status:"new",stage:0,nextReview:0,reps:0,lastGrade:"",createdAt:Date.now()});
+  function addList(name,count){
+    name=(name||"").trim();if(!name)return false;
+    state.lists.push({id:uid(),name:name,count:(count&&+count>0)?+count:0,done:false,doneDate:"",createdAt:Date.now()});
     save();return true;
   }
-  document.getElementById("addBtn").addEventListener("click",function(){
-    if(addWord(val("inTerm"),val("inDef"),val("inPhon"),val("inEx"))){
-      ["inTerm","inPhon","inDef","inEx"].forEach(function(i){document.getElementById(i).value="";});
-      toast("已加入词库");renderLib();renderAll();
-    }else toast("单词和释义都要填");
-  });
-  document.getElementById("bulkBtn").addEventListener("click",function(){
-    var t=val("inBulk").trim();if(!t)return;
-    var lines=t.split(/\n+/),n=0;
-    lines.forEach(function(ln){ln=ln.trim();if(!ln)return;
-      var parts=ln.split("|");var main=parts[0].trim().split(/\s+/);
-      var term=main.shift();var def=main.join(" ")+(parts[1]?(" | "+parts[1].trim()):"");
-      var ex=parts[2]?parts[2].trim():"";
-      if(addWord(term,def,"",ex))n++;
-    });
-    document.getElementById("inBulk").value="";
-    toast("导入 "+n+" 个单词");renderLib();renderAll();
-  });
-  function delWord(id){
-    state.words=state.words.filter(function(w){return w.id!==id;});save();renderLib();renderAll();
+  function toggleDone(id){
+    var it=state.lists.filter(function(x){return x.id===id;})[0];if(!it)return;
+    it.done=!it.done;
+    if(it.done){it.doneDate=todayStr();markActive();}else{it.doneDate="";}
+    save();
   }
-  function renderLib(){
-    var ul=document.getElementById("libList");ul.innerHTML="";
-    document.getElementById("libCount").textContent=state.words.length;
-    if(!state.words.length){ul.innerHTML='<div class="empty">词库还是空的，先加几个单词</div>';return;}
-    var e=endOfToday();
-    state.words.slice().reverse().forEach(function(w){
+  function delList(id){state.lists=state.lists.filter(function(x){return x.id!==id;});save();}
+
+  function doneCount(){return state.lists.filter(function(x){return x.done;}).length;}
+  function todoCount(){return state.lists.length-doneCount();}
+
+  // ---- 今日 ----
+  function renderToday(){
+    var done=doneCount(),total=state.lists.length;
+    document.getElementById("ovDone").textContent=done;
+    document.getElementById("ovTodo").textContent=total-done;
+    document.getElementById("ovStk").textContent=streak();
+    var pct=total?Math.round(done/total*100):0;
+    document.getElementById("bar").style.width=pct+"%";
+    document.getElementById("pct").textContent="完成率 "+pct+"%";
+    document.getElementById("liCount").textContent=total;
+  }
+  function renderLists(){
+    var ul=document.getElementById("liList");ul.innerHTML="";
+    document.getElementById("liCount").textContent=state.lists.length;
+    if(!state.lists.length){ul.innerHTML='<div class="empty">清单还是空的，先加几个 List（或批量导入整本单词书）</div>';return;}
+    state.lists.slice().reverse().forEach(function(w){
       var li=document.createElement("li");
-      var nextTxt=w.status==="mastered"?"已掌握":(w.nextReview?("下次 "+new Date(w.nextReview).toLocaleDateString("zh-CN",{month:"numeric",day:"numeric"})):"未排程");
-      var label=w.status==="new"?"未学":(w.status==="mastered"?"已掌握":"第"+w.stage+"轮");
-      li.innerHTML='<div style="flex:1;min-width:0"><div class="w">'+esc(w.term)+'</div><div class="d">'+esc(w.def)+
-        '</div></div><span class="tag '+w.status+'">'+label+'<span class="next">'+nextTxt+'</span></span>'+
+      var meta=w.done?("✓ 完成 · "+w.doneDate):(w.count?("共 "+w.count+" 词 · 待背"):"待背");
+      li.innerHTML='<div class="check'+(w.done?" on":"")+'" data-id="'+w.id+'">'+(w.done?"✓":"")+'</div>'+
+        '<div class="li-main"><div class="li-name">'+esc(w.name)+'</div><div class="li-meta'+(w.done?" done":"")+'">'+meta+'</div></div>'+
         '<button class="del" data-id="'+w.id+'">×</button>';
       ul.appendChild(li);
     });
-    ul.querySelectorAll(".del").forEach(function(b){b.addEventListener("click",function(){delWord(this.getAttribute("data-id"));});});
+    ul.querySelectorAll(".check").forEach(function(b){b.addEventListener("click",function(){toggleDone(this.getAttribute("data-id"));renderAll();});});
+    ul.querySelectorAll(".del").forEach(function(b){b.addEventListener("click",function(){delList(this.getAttribute("data-id"));renderAll();});});
   }
 
   // ---- 统计 ----
   function renderStat(){
-    document.getElementById("sTotal").textContent=state.words.length;
-    document.getElementById("sNew").textContent=state.words.filter(function(w){return w.status==="new";}).length;
-    document.getElementById("sLearn").textContent=state.words.filter(function(w){return w.status==="learning";}).length;
-    document.getElementById("sMas").textContent=state.words.filter(function(w){return w.status==="mastered";}).length;
+    document.getElementById("sTotal").textContent=state.lists.length;
+    document.getElementById("sDone").textContent=doneCount();
+    document.getElementById("sTodo").textContent=todoCount();
     var bars=document.getElementById("bars");bars.innerHTML="";
-    for(var i=6;i>=0;i--){var d=prevDay(todayStr());for(var k=0;k<i;k++)d=prevDay(d);
-      var v=state.history[d]||0;var b=document.createElement("div");b.className="b";
-      b.style.height=Math.max(3,(v/ (Math.max(1,maxHist())) )*86)+"px";
-      b.title=d+": "+v;b.innerHTML='<span>'+(d.split("-")[1])+"/"+(d.split("-")[2])+'</span>';
+    var maxH=1;for(var i=0;i<7;i++){var d=todayStr();for(var k=0;k<i;k++)d=prevDay(d);if((state.history[d]||0)>maxH)maxH=state.history[d];}
+    for(var j=6;j>=0;j--){var dd=todayStr();for(var m=0;m<j;m++)dd=prevDay(dd);
+      var v=state.history[dd]||0;var b=document.createElement("div");b.className="b";
+      b.style.height=Math.max(3,(v/maxH)*86)+"px";b.title=dd+": "+v;
+      b.innerHTML='<span>'+(dd.split("-")[1])+"/"+(dd.split("-")[2])+'</span>';
       bars.appendChild(b);
     }
   }
-  function maxHist(){var m=1;for(var k in state.history)if(state.history[k]>m)m=state.history[k];return m;}
 
-  // ---- 概览 ----
-  function renderOverview(){
-    document.getElementById("ovNew").textContent=Math.max(0,dailyNew()-state.daily.newDone);
-    document.getElementById("ovRev").textContent=dueReviews().length;
-    document.getElementById("ovMas").textContent=state.words.filter(function(w){return w.status==="mastered";}).length;
-    document.getElementById("streak").textContent="🔥 连续 "+streak()+" 天";
-  }
-  function renderAll(){renderOverview();renderLib();renderStat();}
+  function renderAll(){renderToday();renderLists();renderStat();}
 
-  // ---- 设置 ----
-  document.getElementById("setDaily").value=dailyNew();
-  document.getElementById("setInt").value=intervals().join(",");
-  document.getElementById("setDaily").addEventListener("change",function(){
-    var v=parseInt(this.value,10);if(v>0){state.settings.dailyNew=v;save();renderOverview();}
+  // ---- 事件 ----
+  document.getElementById("addBtn").addEventListener("click",function(){
+    var c=val("inCount");
+    if(addList(val("inName"),c)){document.getElementById("inName").value="";document.getElementById("inCount").value="";toast("已加入清单");renderAll();}
+    else toast("请填写 List 名称");
   });
-  document.getElementById("setInt").addEventListener("change",function(){
-    var arr=this.value.split(",").map(function(x){return parseInt(x.trim(),10);}).filter(function(x){return x>0&&!isNaN(x);});
-    if(arr.length>=2){state.settings.intervals=arr;save();toast("间隔已更新");}else toast("至少填两个间隔");
+  document.getElementById("bulkBtn").addEventListener("click",function(){
+    var t=val("inBulk").trim();if(!t){toast("先填 List 名称");return;}
+    var lines=t.split(/\n+/),n=0;
+    lines.forEach(function(ln){ln=ln.trim();if(ln&&addList(ln,""))n++;});
+    document.getElementById("inBulk").value="";
+    toast("导入 "+n+" 个 List");renderAll();
   });
-
-  // ---- 导出/导入 ----
   document.getElementById("exportBtn").addEventListener("click",function(){
     var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download="bji_words_backup.json";a.click();toast("已导出备份");
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="wordbook_lists.json";a.click();toast("已导出备份");
   });
   document.getElementById("importBtn").addEventListener("click",function(){document.getElementById("importFile").click();});
   document.getElementById("importFile").addEventListener("change",function(e){
     var f=e.target.files[0];if(!f)return;var r=new FileReader();
-    r.onload=function(){try{var o=JSON.parse(r.result);if(o.words){state=o;if(!state.settings)state.settings={dailyNew:20,intervals:[1,2,4,7,15,30]};if(!state.active)state.active={};if(!state.daily)state.daily={date:"",newDone:0};if(state.daily.date!==todayStr())state.daily={date:todayStr(),newDone:0};if(!state.history)state.history={};save();renderAll();toast("导入成功");}else toast("文件格式不对");}catch(err){toast("解析失败");}};
+    r.onload=function(){try{var o=JSON.parse(r.result);if(o.lists){state=o;if(!state.active)state.active={};if(!state.daily)state.daily={date:"",done:0};if(!state.history)state.history={};if(state.daily.date!==todayStr())state.daily={date:todayStr(),done:0};save();renderAll();toast("导入成功");}else toast("文件格式不对");}catch(err){toast("解析失败");}};
     r.readAsText(f);
   });
   document.getElementById("resetBtn").addEventListener("click",function(){
-    if(confirm("确定清空全部单词和进度？此操作不可恢复（建议先导出备份）")){
-      state={words:[],settings:{dailyNew:20,intervals:[1,2,4,7,15,30]},active:{},daily:{date:todayStr(),newDone:0},history:{}};
-      save();renderAll();toast("已清空");
+    if(confirm("确定清空全部 List 和进度？建议先导出备份")){
+      state={lists:[],active:{},daily:{date:todayStr(),done:0},history:{}};save();renderAll();toast("已清空");
     }
   });
-
-  // ---- tabs ----
   document.querySelectorAll("nav.tabs button").forEach(function(b){
     b.addEventListener("click",function(){
       document.querySelectorAll("nav.tabs button").forEach(function(x){x.classList.remove("on");});
@@ -445,25 +261,10 @@
     });
   });
 
-  // ---- helpers ----
   function val(id){return document.getElementById(id).value;}
   function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   var toastT;
   function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},1800);}
-
-  // ---- 示例词（首次启动注入）----
-  if(state.words.length===0){
-    var demo=[["abandon","v. 放弃；抛弃","/əˈbændən/","He abandoned his car in the snow."],
-      ["abundant","a. 丰富的；充裕的","/əˈbʌndənt/","The region has abundant rainfall."],
-      ["accelerate","v. 加速；促进","/əkˈseləreɪt/","The car accelerated to 100 km/h."],
-      ["accommodate","v. 容纳；适应","/əˈkɒmədeɪt/","The hotel can accommodate 500 guests."],
-      ["accompany","v. 陪伴；伴随","/əˈkʌmpəni/","She accompanied her friend to the clinic."],
-      ["accumulate","v. 积累；积聚","/əˈkjuːmjəleɪt/","Dust accumulated on the shelf."],
-      ["accurate","a. 准确的；精确的","/ˈækjərət/","The report is accurate and fair."],
-      ["achieve","v. 实现；达到","/əˈtʃiːv/","They achieved their goal at last."]];
-    demo.forEach(function(d){addWord(d[0],d[1],d[2],d[3]);});
-    toast("已放入 8 个示例词，先试试手感");
-  }
 
   renderAll();
 })();
