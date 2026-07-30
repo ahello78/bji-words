@@ -6,12 +6,12 @@
 <title>艾宾浩斯背单词 · 日期计划</title>
 <style>
 :root{
-  --bg1:#f6f4f9; --bg2:#eef2f8;
-  --panel:#ffffff; --ink:#332f3b; --mut:#8b8493; --faint:#bbb4c4;
-  --line:#e9e4ef; --blue:#8aa0cf; --blue-d:#5f76ac; --pink:#dfa4ba; --pink-d:#c47e9a;
-  --soft:#efeaf5; --ok:#6f86bd;
-  --shadow:0 1px 2px rgba(60,50,90,.05), 0 12px 26px -16px rgba(60,50,90,.24);
-  --shadow-sm:0 1px 2px rgba(60,50,90,.05);
+  --bg1:#f3f6fc; --bg2:#fbf6f8;
+  --panel:#ffffff; --ink:#2b2f38; --mut:#7c8595; --faint:#c3c9d6;
+  --line:#e9edf4; --blue:#6f9be8; --blue-d:#4a76c9; --pink:#fa9384; --pink-d:#e0685a;
+  --soft:#eef2f9; --ok:#4a76c9;
+  --shadow:0 1px 2px rgba(40,55,90,.05), 0 12px 26px -16px rgba(40,55,90,.22);
+  --shadow-sm:0 1px 2px rgba(40,55,90,.05);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -44,12 +44,12 @@ h1 .ac{background:linear-gradient(90deg,var(--blue-d),var(--pink-d));-webkit-bac
 .di{font-family:Georgia,serif;font-size:14px;font-weight:600;color:var(--ink);line-height:1}
 .dd{font-size:9px;color:var(--faint);line-height:1;white-space:nowrap}
 .blk{display:flex;flex-direction:column;gap:4px}
-.blk.am{border-left:2px solid var(--blue);padding-left:6px}
-.blk.pm{border-left:2px solid var(--pink);padding-left:6px}
+.blk.am{border-left:2px solid var(--pink);padding-left:6px}
+.blk.pm{border-left:2px solid var(--blue);padding-left:6px}
 .lbl{font-size:9px;color:var(--mut);letter-spacing:.4px;line-height:1}
 .sess{display:flex;flex-wrap:wrap;gap:4px}
-.pil{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#fbeef3;color:var(--pink-d);font-size:11px;font-weight:600;border:1px solid #f3d7e2;cursor:pointer;transition:background .15s,color .15s,transform .1s,box-shadow .15s}
-.pil.pm{background:#eaf0fa;color:var(--blue-d);border:1px solid #d8e2f6}
+.pil{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#fff0ed;color:var(--pink-d);font-size:11px;font-weight:600;border:1px solid #ffd9d2;cursor:pointer;transition:background .15s,color .15s,transform .1s,box-shadow .15s}
+.pil.pm{background:#eaf1fd;color:var(--blue-d);border:1px solid #d2e2fb}
 .pil:active{transform:scale(.9)}
 .pil:hover{box-shadow:var(--shadow-sm)}
 .pil.done:not(.pm){background:linear-gradient(180deg,var(--pink),var(--pink-d));color:#fff;border-color:var(--pink-d)}
@@ -133,7 +133,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
     <label>复习间隔（相对学习日，逗号分隔，0=当天晚）</label>
     <input type="text" id="setInt" placeholder="0,1,3,6">
     <button class="btn" id="saveSet" style="margin-top:14px;width:100%">保存设置</button>
-    <div class="note">默认间隔 <b>0,1,3,6</b>：学习当天晚上巩固，之后第 1、3、6 天晚上复习。想要更密可改成 <b>0,1,2,4,7,15</b>。早上只排「新学」，晚上只排「复习」。</div>
+    <div class="note">默认间隔 <b>0,1,3,6</b>：学习当天晚上巩固，之后第 1、3、6 天晚上复习。想要更密可改成 <b>0,1,2,4,7,15</b>。默认早上排「新学」、晚上排「复习」；仅当晚上复习超过 3 个时，最远的复习会调到早上。</div>
   </div>
   <div class="card">
     <h3>数据</h3>
@@ -184,7 +184,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
     var d=new Date(s);d.setDate(s.getDate()+idx-1);
     return "周"+"日一二三四五六"[d.getDay()];
   }
-  // 生成排程：早上最多2(含新学+最远复习)，晚上最多3(含当天晚复习)，最远复习优先早上
+  // 生成排程：早上最多 2（主要是新学），晚上最多 3（复习优先排晚上）；
+  // 仅当某天晚上复习超过 3 个放不下时，才把最远的复习（间隔最大）调到早上，再放不下则顺延次日。
   function partById(id){
     for(var i=0;i<state.parts.length;i++){ if(state.parts[i].id===id)return state.parts[i]; }
     return null;
@@ -198,27 +199,31 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
         events.push({due:sd+ (+iv), pid:p.id, iv:(+iv)});
       });
     });
-    // 按 due 升序、iv 降序（同一天最远的复习排前面→优先进早上）
-    events.sort(function(a,b){ if(a.due!==b.due)return a.due-b.due; return b.iv-a.iv; });
+    // 按 due 升序、iv 升序（同一天先排最近的复习 → 优先占晚上）
+    events.sort(function(a,b){ if(a.due!==b.due)return a.due-b.due; return a.iv-b.iv; });
     var sched={};
-    var ptr=0;
+    var carry=[];                 // 前一日溢出、待安排的最远复习（远的在前）
+    var ei=0;
     for(var d=1; d<=state.days; d++){
       var am=[], pm=[];
-      // 新学：当天 seq==d 的份进早上（最多占 2 个名额）
+      // 1) 早上先排「新学」（当天 seq==d），最多 2 个
       state.parts.forEach(function(p){
         if(+p.seq===d && am.length<2) am.push({pid:p.id, kind:"new"});
       });
-      // 复习：iv==0 固定晚上；iv>0 最远优先进早上，余下进晚上；超出则顺延次日
-      while(ptr<events.length && events[ptr].due<=d){
-        var e=events[ptr], placed=false;
-        if(e.iv===0){
-          if(pm.length<3){ pm.push({pid:e.pid, iv:0, kind:"rev"}); placed=true; }
-        }else{
-          if(am.length<2){ am.push({pid:e.pid, iv:e.iv, kind:"rev"}); placed=true; }
-          else if(pm.length<3){ pm.push({pid:e.pid, iv:e.iv, kind:"rev"}); placed=true; }
-        }
-        if(placed) ptr++; else break;
-      }
+      // 2) 汇集今日复习：carry + 当日到期
+      var dayRev=[];
+      while(carry.length) dayRev.push(carry.shift());
+      while(ei<events.length && events[ei].due<=d) dayRev.push(events[ei++]);
+      // 3) 晚上优先：最近的 3 个复习进晚上
+      dayRev.sort(function(a,b){ return a.iv-b.iv; });
+      var evening=dayRev.slice(0,3);
+      evening.forEach(function(e){ pm.push({pid:e.pid, iv:e.iv, kind:"rev"}); });
+      // 4) 溢出（最远的复习）才考虑早上；早上满则顺延次日
+      var surplus=dayRev.slice(3).sort(function(a,b){ return b.iv-a.iv; }); // 远的在前
+      surplus.forEach(function(e){
+        if(am.length<2) am.push({pid:e.pid, iv:e.iv, kind:"rev"});
+        else carry.push(e);
+      });
       sched[d]={am:am, pm:pm};
     }
     return sched;
@@ -286,7 +291,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
     }
     grid.innerHTML=h;
     el("subDate").textContent="开始于 "+state.start+" · 共 "+state.days+" 天 · 间隔 ["+state.intervals.join(",")+"]";
-    el("calNote").innerHTML="<b>排程规则</b>：<b>早上最多 2 个</b>（含新学 + 最远复习），<b>晚上最多 3 个</b>（含当天晚复习），最远的复习优先排早上，超额顺延次日。<span style='color:var(--pink-d)'>粉色=新学</span>、<span style='color:var(--blue-d)'>蓝色=复习</span>，点胶囊单独打勾（变色带 ✓），再点取消。当日格子蓝边即「今天」。<b>日期可调</b>：「设置」改开始日期与排多少天。";
+    el("calNote").innerHTML="<b>排程规则</b>：<b>早上最多 2 个</b>（主要是新学），<b>晚上最多 3 个</b>（复习优先排晚上）；只有当某天晚上的复习超过 3 个放不下时，才把最远的复习（间隔最大）调到早上，再放不下顺延次日。<span style='color:var(--pink-d)'>粉色=新学</span>、<span style='color:var(--blue-d)'>蓝色=复习</span>，点胶囊单独打勾（变色带 ✓），再点取消。当日格子蓝边即「今天」。<b>日期可调</b>：「设置」改开始日期与排多少天。";
   }
 
   function renderParts(){
