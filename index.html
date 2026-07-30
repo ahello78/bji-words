@@ -116,37 +116,37 @@
   </header>
   <p class="sub">按遗忘曲线多轮滚动复习 · 一个词学透为止</p>
 
-  <div class="overview">
-    <div class="ov new"><div class="n" id="ovNew">0</div><div class="l">今日新学</div></div>
-    <div class="ov rev"><div class="n" id="ovRev">0</div><div class="l">待复习</div></div>
-    <div class="ov mas"><div class="n" id="ovMas">0</div><div class="l">已掌握</div></div>
-  </div>
+  <!-- 今日 -->
+  <div class="panel on" id="pToday">
+    <div class="overview">
+      <div class="ov new"><div class="n" id="ovNew">0</div><div class="l">今日新学</div></div>
+      <div class="ov rev"><div class="n" id="ovRev">0</div><div class="l">待复习</div></div>
+      <div class="ov mas"><div class="n" id="ovMas">0</div><div class="l">已掌握</div></div>
+    </div>
 
-  <button class="btn primary" id="startBtn">开始今日学习</button>
+    <button class="btn primary" id="startBtn">开始今日学习</button>
 
-  <div class="study" id="study" style="display:none">
-    <div class="card" id="card">
-      <div class="term" id="cTerm">—</div>
-      <div class="phon" id="cPhon"></div>
-      <div class="ans" id="cAns">
-        <div class="def" id="cDef"></div>
-        <div class="ex" id="cEx"></div>
+    <div class="study" id="study" style="display:none">
+      <div class="card" id="card">
+        <div class="term" id="cTerm">—</div>
+        <div class="phon" id="cPhon"></div>
+        <div class="ans" id="cAns">
+          <div class="def" id="cDef"></div>
+          <div class="ex" id="cEx"></div>
+        </div>
+        <div class="hint" id="cHint">点击卡片看释义</div>
       </div>
-      <div class="hint" id="cHint">点击卡片看释义</div>
-    </div>
-    <div class="grade" id="grade">
-      <button class="again" data-g="again">不认识</button>
-      <button class="fuzzy" data-g="fuzzy">模糊</button>
-      <button class="good" data-g="good">认识</button>
-    </div>
-    <div class="progress" id="progress"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn ghost sm" id="exitStudy">退出</button>
+      <div class="grade" id="grade">
+        <button class="again" data-g="again">不认识</button>
+        <button class="fuzzy" data-g="fuzzy">模糊</button>
+        <button class="good" data-g="good">认识</button>
+      </div>
+      <div class="progress" id="progress"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost sm" id="exitStudy">退出</button>
+      </div>
     </div>
   </div>
-
-  <!-- TODAY panel (same as home) -->
-  <div class="panel on" id="pToday"></div>
 
   <!-- LIBRARY -->
   <div class="panel" id="pLib">
@@ -215,11 +215,20 @@
   function addDays(ts,days){return ts+days*DAY;}
   function prevDay(s){var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()-1);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  function storageOK(){
+    try{var k="__bji_t";localStorage.setItem(k,k);localStorage.removeItem(k);return true;}catch(e){return false;}
+  }
+  var HAS_LS=storageOK();
+  var _mem=null;
   function load(){
-    try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.words)return o;}catch(e){}
+    if(HAS_LS){try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.words)return o;}catch(e){}}
+    if(_mem&&_mem.words)return _mem;
     return {words:[],settings:{dailyNew:20,intervals:[1,2,4,7,15,30]},active:{},daily:{date:"",newDone:0},history:{}};
   }
-  function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+  function save(){
+    if(HAS_LS){try{localStorage.setItem(KEY,JSON.stringify(state));return;}catch(e){}}
+    _mem=state;
+  }
   var state=load();
   if(!state.settings)state.settings={dailyNew:20,intervals:[1,2,4,7,15,30]};
   if(!state.active)state.active={};
@@ -335,13 +344,13 @@
     save();return true;
   }
   document.getElementById("addBtn").addEventListener("click",function(){
-    if(addWord(in("inTerm"),in("inDef"),in("inPhon"),in("inEx"))){
+    if(addWord(val("inTerm"),val("inDef"),val("inPhon"),val("inEx"))){
       ["inTerm","inPhon","inDef","inEx"].forEach(function(i){document.getElementById(i).value="";});
       toast("已加入词库");renderLib();renderAll();
     }else toast("单词和释义都要填");
   });
   document.getElementById("bulkBtn").addEventListener("click",function(){
-    var t=in("inBulk").trim();if(!t)return;
+    var t=val("inBulk").trim();if(!t)return;
     var lines=t.split(/\n+/),n=0;
     lines.forEach(function(ln){ln=ln.trim();if(!ln)return;
       var parts=ln.split("|");var main=parts[0].trim().split(/\s+/);
@@ -437,7 +446,7 @@
   });
 
   // ---- helpers ----
-  function in(id){return document.getElementById(id).value;}
+  function val(id){return document.getElementById(id).value;}
   function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   var toastT;
   function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},1800);}
