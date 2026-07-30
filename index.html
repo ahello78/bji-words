@@ -6,8 +6,8 @@
 <title>艾宾浩斯背单词 · 日期计划</title>
 <style>
 :root{
-  --bg:#faf6ef; --panel:#fffdf9; --ink:#1f1b16; --mut:#6b655c; --faint:#9a948a;
-  --line:#e7e0d4; --bronze:#9c8466; --bronze-d:#7d6850; --soft:#f1ece2; --ok:#3b6d11;
+  --bg:#f1f8f5; --panel:#ffffff; --ink:#21332f; --mut:#5d7a73; --faint:#9ab6ae;
+  --line:#d6e8e2; --bronze:#2fa48f; --bronze-d:#1f8170; --soft:#e6f3ef; --ok:#2e9b6b;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -32,14 +32,14 @@ th,td{text-align:center;vertical-align:middle;padding:6px 4px;border-radius:7px}
 th{color:var(--mut);font-weight:500;background:transparent;white-space:nowrap}
 th.dn{min-width:50px}
 th .wd{font-size:11px;color:var(--faint)}
-td.tl{position:sticky;left:0;background:#f3efe6;z-index:3;color:var(--mut);font-weight:500;min-width:54px;white-space:nowrap;box-shadow:2px 0 4px -2px rgba(0,0,0,.08)}
+td.tl{position:sticky;left:0;background:#e8f3f0;z-index:3;color:var(--mut);font-weight:500;min-width:54px;white-space:nowrap;box-shadow:2px 0 4px -2px rgba(0,0,0,.08)}
 th.tl{position:sticky;left:0;background:var(--bg);z-index:4}
-.cell{min-width:46px;height:46px;background:var(--panel);border:1px solid var(--line);cursor:pointer;position:relative;padding:3px}
+.cell{min-width:46px;background:var(--panel);border:1px solid var(--line);cursor:default;position:relative;padding:7px 4px}
 .cell.empty{background:transparent;border:0;cursor:default}
-.cell .pil{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:50%;background:var(--soft);color:var(--bronze-d);font-size:11px;font-weight:500;margin:1px;border:1px solid #ddd3c4}
-.cell.done .pil{background:var(--bronze);color:#fff;border-color:var(--bronze)}
-.cell .chk{position:absolute;top:2px;right:3px;font-size:10px;color:var(--ok);display:none}
-.cell.done .chk{display:block}
+.pil{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 6px;margin:2px 1px;border-radius:13px;background:var(--soft);color:var(--bronze-d);font-size:11px;font-weight:600;border:1px solid #cfe6df;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+.pil:active{transform:scale(.92)}
+.pil.done{background:var(--bronze);color:#fff;border-color:var(--bronze)}
+.pil.done::after{content:" ✓";font-weight:700}
 .row-sticky{position:sticky;left:0}
 .note{font-size:12px;color:var(--mut);line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
@@ -195,15 +195,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     var ti=todayIndex();
     var todayTodo=0;
     if(ti>=1&&ti<=state.days){
-      cellsFor(ti,"am").concat(cellsFor(ti,"pm")).forEach(function(p){
-        if(!isDone(ti,"am",p.id)&&!isDone(ti,"pm",p.id)){}
-      });
-      // 计算今日未完成格子数
       var am=cellsFor(ti,"am"),pm=cellsFor(ti,"pm");
-      var all=am.concat(pm);
-      all.forEach(function(p){
-        if(!isDone(ti,"am",p.id)||!isDone(ti,"pm",p.id))todayTodo++;
-      });
+      am.forEach(function(p){ if(!isDone(ti,"am",p.id))todayTodo++; });
+      pm.forEach(function(p){ if(!isDone(ti,"pm",p.id))todayTodo++; });
     }
     el("ovToday").textContent=todayTodo;
     // 连续打卡：从今天往前数
@@ -253,14 +247,14 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     amRow+="</tr>";pmRow+="</tr>";
     t.innerHTML=head+amRow+pmRow;
     el("subDate").textContent="开始于 "+state.start+" · 共 "+state.days+" 天 · 间隔 ["+state.intervals.join(",")+"]";
-    el("calNote").innerHTML="<b>用法</b>：早上点对应份学新内容，晚上点对应份复习。圆圈打勾表示完成。当天列有绿点的为「今天」。可到「份管理」增删份，「设置」改日期与间隔。";
+    el("calNote").innerHTML="<b>用法</b>：早上点对应份的圆角按钮学新内容，晚上点对应份复习。<b>每个份单独打勾</b>（点哪个勾哪个，不会一次全勾）。按钮变绿带 ✓ 即完成。当天列有绿点为「今天」。到「份管理」增删份、「设置」改日期与间隔。";
   }
   function cellHTML(day,session,arr){
     if(arr.length===0)return "<td class='cell empty'></td>";
-    var h="<td class='cell"+(arr.every(function(p){return isDone(day,session,p.id);})?" done":"")+"' data-day='"+day+"' data-session='"+session+"'>";
-    h+="<span class='chk'>✓</span>";
+    var h="<td class='cell' data-day='"+day+"' data-session='"+session+"'>";
     arr.forEach(function(p){
-      h+="<span class='pil' title='第"+p.seq+"份 "+(p.name||"")+"'>"+p.seq+"</span>";
+      var d=isDone(day,session,p.id);
+      h+="<span class='pil"+(d?" done":"")+"' data-day='"+day+"' data-session='"+session+"' data-pid='"+p.id+"' title='第"+p.seq+"份 "+(p.name||"")+"'>"+p.seq+"</span>";
     });
     h+="</td>";
     return h;
@@ -296,15 +290,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
       el("p"+(b.dataset.t==="cal"?"Cal":b.dataset.t==="parts"?"Parts":"Set")).classList.add("on");
     };
   });
-  // 事件：打卡（委托）
+  // 事件：打卡（每个份独立打勾）
   el("calTable").addEventListener("click",function(e){
-    var td=e.target.closest(".cell");if(!td||td.classList.contains("empty"))return;
-    var day=+td.dataset.day,session=td.dataset.session;
-    // 该格所有份
-    cellsFor(day,session).forEach(function(p){
-      var k=key(day,session,p.id);
-      state.checks[k]=!state.checks[k];
-    });
+    var pil=e.target.closest(".pil");if(!pil)return;
+    var day=+pil.dataset.day,session=pil.dataset.session,pid=pil.dataset.pid;
+    var k=key(day,session,pid);
+    state.checks[k]=!state.checks[k];
     save();renderAll();
   });
   // 添加份
