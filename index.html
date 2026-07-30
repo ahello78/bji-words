@@ -44,16 +44,17 @@ h1 .ac{background:linear-gradient(90deg,var(--blue-d),var(--pink-d));-webkit-bac
 .di{font-family:Georgia,serif;font-size:14px;font-weight:600;color:var(--ink);line-height:1}
 .dd{font-size:9px;color:var(--faint);line-height:1;white-space:nowrap}
 .blk{display:flex;flex-direction:column;gap:4px}
-.blk.am{border-left:2px solid var(--pink);padding-left:6px}
-.blk.pm{border-left:2px solid var(--blue);padding-left:6px}
+.blk.am{border-left:3px solid #f3e7ec;padding-left:6px}
+.blk.pm{border-left:3px solid #e6eefb;padding-left:6px}
 .lbl{font-size:9px;color:var(--mut);letter-spacing:.4px;line-height:1}
 .sess{display:flex;flex-wrap:wrap;gap:4px}
-.pil{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#fff0ed;color:var(--pink-d);font-size:11px;font-weight:600;border:1px solid #ffd9d2;cursor:pointer;transition:background .15s,color .15s,transform .1s,box-shadow .15s}
-.pil.pm{background:#eaf1fd;color:var(--blue-d);border:1px solid #d2e2fb}
+.pil{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,transform .1s,box-shadow .15s}
+.pil.new{background:#fff0ed;color:var(--pink-d);border:1px solid #ffd9d2}
+.pil.rev{background:#eaf1fd;color:var(--blue-d);border:1px solid #d2e2fb}
 .pil:active{transform:scale(.9)}
 .pil:hover{box-shadow:var(--shadow-sm)}
-.pil.done:not(.pm){background:linear-gradient(180deg,var(--pink),var(--pink-d));color:#fff;border-color:var(--pink-d)}
-.pil.pm.done{background:linear-gradient(180deg,var(--blue),var(--blue-d));color:#fff;border-color:var(--blue-d)}
+.pil.new.done{background:linear-gradient(180deg,var(--pink),var(--pink-d));color:#fff;border-color:var(--pink-d)}
+.pil.rev.done{background:linear-gradient(180deg,var(--blue),var(--blue-d));color:#fff;border-color:var(--blue-d)}
 .pil.done::after{content:" ✓";font-weight:700}
 .note{font-size:12px;color:var(--mut);line-height:1.7;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-top:12px;box-shadow:var(--shadow-sm)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
@@ -265,7 +266,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
     var p=partById(item.pid);
     var d=isDone(day,session,item.pid);
     var seq=p?p.seq:"?";
-    return "<span class='pil "+(session==="pm"?"pm":"")+(d?" done":"")+"' data-day='"+day+"' data-session='"+session+"' data-pid='"+item.pid+"' title='"+(p?("第"+p.seq+"份 "+(p.name||"")):"")+" ("+(session==="am"?"早·新学":"晚·复习")+")'>"+seq+"</span>";
+    var isRev=item.kind==="rev";
+    return "<span class='pil "+(isRev?"rev":"new")+(d?" done":"")+"' data-day='"+day+"' data-session='"+session+"' data-pid='"+item.pid+"' title='"+(p?("第"+p.seq+"份 "+(p.name||"")):"")+" ("+(isRev?"复习":"新学")+")'>"+seq+"</span>";
   }
   function renderCalendar(){
     var dow=["日","一","二","三","四","五","六"];
@@ -281,10 +283,10 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
       var cls="day"+(d===ti?" today":"");
       h+="<div class='"+cls+"'>";
       h+="<div class='dh'><span class='di'>"+d+"</span><span class='dd'>"+fmtMD(d)+" "+weekday(d)+"</span></div>";
-      h+="<div class='blk am'><span class='lbl'>早 · 新学</span><div class='sess'>";
+      h+="<div class='blk am'><span class='lbl'>早</span><div class='sess'>";
       sd.am.forEach(function(it){ h+=pillHTML(d,"am",it); });
       h+="</div></div>";
-      h+="<div class='blk pm'><span class='lbl'>晚 · 复习</span><div class='sess'>";
+      h+="<div class='blk pm'><span class='lbl'>晚</span><div class='sess'>";
       sd.pm.forEach(function(it){ h+=pillHTML(d,"pm",it); });
       h+="</div></div>";
       h+="</div>";
