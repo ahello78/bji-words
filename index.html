@@ -92,6 +92,21 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
 .listing .del{color:var(--faint);font-size:13px;background:none;border:0;cursor:pointer;padding:4px 8px}
 .muted{color:var(--mut);font-size:13px}
 .today-flag{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:4px;vertical-align:middle}
+.quote{margin:14px 14px 0;background:linear-gradient(135deg,#fbfcff,#fdf7f9);border:1px solid var(--line);border-radius:16px;padding:16px 18px 15px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.quote::before{content:"\201C";position:absolute;top:-8px;left:12px;font-family:Georgia,serif;font-size:56px;color:rgba(111,155,232,.16);line-height:1}
+.quote .ql{font-size:10.5px;letter-spacing:1.6px;color:var(--mut);text-transform:uppercase;margin-bottom:7px}
+.quote .qt{font-size:15.5px;line-height:1.75;color:var(--ink);font-family:Georgia,"Songti SC",serif;padding-left:2px}
+.quote .qa{font-size:12px;color:var(--pink-d);margin-top:9px;font-weight:600;padding-left:2px}
+.timerbar{margin:13px 14px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:14px}
+.timerbar .tinfo{flex:1;min-width:0}
+.timerbar .tlbl{font-size:11px;letter-spacing:1px;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.timerbar .tval{font-family:Georgia,serif;font-size:30px;font-weight:600;color:var(--blue-d);letter-spacing:1px;line-height:1;font-variant-numeric:tabular-nums}
+.timerbar .tsub{font-size:12px;color:var(--mut);margin-top:6px}
+.timerbar .tbtns{display:flex;gap:8px;flex:none}
+.timerbar .tbtn{padding:11px 17px;border:0;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;color:#fff;background:linear-gradient(180deg,var(--blue),var(--blue-d));box-shadow:var(--shadow-sm);transition:transform .1s}
+.timerbar .tbtn:active{transform:translateY(1px)}
+.timerbar .tbtn.ghost{background:var(--soft);color:var(--ink);box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -113,6 +128,23 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
 </div>
 <div class="bar"><i id="barFill"></i></div>
 <div class="barlbl" id="barLbl"></div>
+
+<div class="quote" id="quoteBox">
+  <div class="ql" id="quoteDate">今日寄语</div>
+  <div class="qt" id="quoteText"></div>
+  <div class="qa" id="quoteAuthor"></div>
+</div>
+<div class="timerbar">
+  <div class="tinfo">
+    <div class="tlbl">今日学习时长</div>
+    <div class="tval" id="timerVal">00:00:00</div>
+    <div class="tsub" id="timerSub">点「开始」记录背单词的时间</div>
+  </div>
+  <div class="tbtns">
+    <button class="tbtn" id="timerToggle">开始</button>
+    <button class="tbtn ghost" id="timerReset">清零</button>
+  </div>
+</div>
 
 <div class="tabs">
   <button class="tab on" data-t="cal">计划表</button>
@@ -425,6 +457,80 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
     }
   };
 
+  // 每日考研寄语（按日期确定性切换，跨设备同一天一致）
+  var QUOTES=[
+    ["今天的每一分钟，都是未来录取通知书上的一笔。",""],
+    ["考研不是和别人比速度，是和昨天的自己较劲。",""],
+    ["你背下的每一个单词，都是通往理想院校的一块砖。",""],
+    ["路虽远，行则将至；事虽难，做则必成。","《荀子》"],
+    ["别因为走得慢就停下，慢一点也是在靠近。",""],
+    ["你以为的毫无波澜，其实正在悄悄积累质变。",""],
+    ["再撑一下，山顶的风景值得你所有的汗。",""],
+    ["把坚持交给时间，把结果交给努力。",""],
+    ["深夜亮着的灯，不止你一盏。",""],
+    ["今天的疲惫，会变成明天的底气。",""],
+    ["真正的高贵，是优于过去的自己。","海明威"],
+    ["哪怕每天只进步一点点，一年就是质的飞跃。",""],
+    ["你现在的自律，是给未来最大的自由。",""],
+    ["不要等待机会，而要为自己创造机会。",""],
+    ["背不下的单词多背几遍就熟了，到不了的岸多走几步就到了。",""],
+    ["所有的幸运，都是努力埋下的伏笔。",""],
+    ["你只管努力，剩下的交给时间。",""],
+    ["枯燥的重复里，藏着上岸的密码。",""],
+    ["怕什么真理无穷，进一寸有一寸的欢喜。","胡适"],
+    ["今天的坚持，会变成明天的骄傲；今天的放弃，会变成明天的遗憾。",""],
+    ["没有白走的路，每一步都算数。",""],
+    ["你努力的样子，就是最好的答案。",""],
+    ["熬过无人问津的日子，才有诗和远方。",""],
+    ["目标不一定都能达到，但它可以作为你的瞄准点。","普列姆昌德"],
+    ["把简单的事做到极致，就是非凡。",""],
+    ["别让未来的你，讨厌现在不努力的自己。",""],
+    ["星光不问赶路人，时光不负有心人。",""],
+    ["你考研路上流的汗，都会变成录取时的笑。",""],
+    ["既然选择了远方，便只顾风雨兼程。","汪国真"],
+    ["坚持很难，但放弃之后会更难——再撑一会儿。",""]
+  ];
+  function renderQuote(){
+    var now=new Date();
+    var start=new Date(now.getFullYear(),0,0);
+    var doy=Math.floor((now-start)/86400000);
+    var q=QUOTES[doy%QUOTES.length];
+    el("quoteDate").textContent=(now.getMonth()+1)+"月"+now.getDate()+"日 · 今日寄语";
+    el("quoteText").textContent=q[0];
+    el("quoteAuthor").textContent=q[1]?("—— "+q[1]):"—— 致考研的你";
+  }
+
+  // 学习计时（按天累计，落 localStorage，跨刷新/关页续计）
+  var TIMER_KEY="bji_words_timer_v1";
+  function todayStr(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+  function loadTimer(){
+    try{var o=JSON.parse(localStorage.getItem(TIMER_KEY));if(o&&o.date)return o;}catch(e){}
+    return {date:todayStr(),accum:0,start:null};
+  }
+  function saveTimer(){try{localStorage.setItem(TIMER_KEY,JSON.stringify(timer));}catch(e){}}
+  var timer=loadTimer();
+  if(timer.date!==todayStr()){timer={date:todayStr(),accum:0,start:null};saveTimer();}
+  function timerRunning(){return timer.start!=null;}
+  function timerElapsed(){var e=timer.accum;if(timer.start)e+=(Date.now()-timer.start)/1000;return e;}
+  function fmtTimer(sec){sec=Math.floor(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;function p(n){return (n<10?"0":"")+n;}return p(h)+":"+p(m)+":"+p(s);}
+  function renderTimer(){
+    el("timerVal").textContent=fmtTimer(timerElapsed());
+    el("timerToggle").textContent=timerRunning()?"暂停":"开始";
+    var min=Math.floor(timerElapsed()/60);
+    el("timerSub").textContent=timerRunning()?"正在计时…今日已 "+min+" 分钟":"今日已累计 "+min+" 分钟";
+  }
+  el("timerToggle").onclick=function(){
+    if(timerRunning()){timer.accum+=(Date.now()-timer.start)/1000;timer.start=null;}
+    else{timer.start=Date.now();}
+    saveTimer();renderTimer();
+  };
+  el("timerReset").onclick=function(){
+    if(timer.accum>0||timer.start){ if(!confirm("清零今日的累计学习时长？"))return; }
+    timer.accum=0;timer.start=null;saveTimer();renderTimer();
+  };
+  setInterval(function(){ if(timerRunning()) renderTimer(); },1000);
+  renderTimer();
+
   // 预置示例（首次）：手写 16 份计划
   if(state.parts.length===0){
     var demo=[["1","unit 3-4"],["2","unit 5-6"],["3","unit 7-8"],["4","unit 1-2"],["5","unit 9-10"],["6","unit 11"],["7","unit 12-13"],["8","unit 14"],["9","unit 15-16"],["10","unit 17-18"],["11","unit 19-20"],["12","unit 21-22"],["13","unit 23-24"],["14","unit 25-26"],["15","unit 27-28"],["16","unit 29-30"]];
@@ -433,6 +539,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
   }
   fillSet();
   renderAll();
+  renderQuote();
 })();
 </script>
 </body>
